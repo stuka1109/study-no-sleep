@@ -16,30 +16,34 @@
         .btn-hover:active { transform: scale(0.95); }
         .active-timer { border: 2px solid #6366f1; background: #f5f7ff; animation: pulse 2s infinite; }
         @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(99, 102, 241, 0); } 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); } }
+        .modal-overlay { background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); }
+        input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        .custom-select { appearance: none; background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e"); background-repeat: no-repeat; background-position: right 0.2rem center; background-size: 0.8em; padding-right: 1.1rem; }
     </style>
 </head>
 <body class="p-3 md:p-8 min-h-screen">
+
     <script id="embedded-data" type="application/json">{}</script>
 
     <div class="max-w-7xl mx-auto space-y-4 md:space-y-6">
+        <!-- Header -->
         <header class="flex flex-col gap-4 glass-card p-4 md:p-6">
             <div class="flex flex-wrap justify-between items-center gap-4">
                 <div class="flex items-center gap-3">
                     <div class="bg-indigo-600 p-2 md:p-3 rounded-xl shadow-lg">
-                        <svg class="w-6 h-6 md:w-8 md:h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332-4.5 1.253"></path></svg>
+                        <svg class="w-6 h-6 md:w-8 md:h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
                     </div>
                     <div>
-                        <h1 class="text-xl md:text-2xl font-black text-slate-800 tracking-tight">Study Tracker Pro</h1>
+                        <h1 class="text-xl md:text-2xl font-black text-slate-800 tracking-tight text-shadow-sm">Study Tracker Pro</h1>
                         <p id="date-display" class="text-slate-500 text-[10px] md:text-xs font-bold uppercase tracking-wider font-mono"></p>
                     </div>
                 </div>
                 <div class="flex gap-2">
-                    <button onclick="exportJSON()" class="bg-slate-100 text-slate-600 px-3 py-2 rounded-xl text-xs font-bold btn-hover">JSON書出</button>
-                    <label class="bg-slate-100 text-slate-600 px-3 py-2 rounded-xl text-xs font-bold btn-hover cursor-pointer">
-                        JSON読込
-                        <input type="file" accept=".json" onchange="importJSON(event)" class="hidden">
+                    <label class="bg-slate-100 text-slate-600 px-4 py-2 rounded-xl text-sm font-bold btn-hover cursor-pointer shadow-sm border border-slate-200">
+                        JSON読込 <input type="file" class="hidden" onchange="importJSON(event)">
                     </label>
-                    <button onclick="exportAsHtml()" class="bg-indigo-600 text-white px-4 py-2 rounded-xl text-sm font-bold btn-hover shadow-lg">HTML保存</button>
+                    <button onclick="exportJSON()" class="bg-slate-800 text-white px-4 py-2 rounded-xl text-sm font-bold btn-hover shadow-lg">JSON保存</button>
+                    <button onclick="exportAsHtml()" class="bg-emerald-600 text-white px-4 py-2 rounded-xl text-sm font-bold btn-hover shadow-lg">HTML保存</button>
                 </div>
             </div>
 
@@ -47,46 +51,65 @@
                 <div class="flex flex-1 justify-around w-full items-center">
                     <div class="flex flex-col items-center">
                         <span class="text-[10px] font-black text-slate-400 uppercase mb-1 tracking-widest">カウントダウン</span>
-                        <div class="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl shadow-sm border border-slate-100">
-                            <input type="number" id="timer-minutes-input" value="25" min="1" class="w-12 bg-transparent text-lg font-bold text-slate-700 outline-none text-center">
+                        <div class="flex items-center gap-1 bg-white px-3 py-1.5 rounded-xl shadow-sm border border-slate-100">
+                            <!-- 分の選択 (0-60, 5分刻み) -->
+                            <select id="timer-minutes-input" class="custom-select bg-transparent text-lg font-bold text-slate-700 outline-none text-center cursor-pointer">
+                                <!-- JSでオプション生成 -->
+                            </select>
                             <span class="text-slate-300 font-bold">:</span>
-                            <span id="global-countdown" class="font-mono text-xl font-bold text-slate-700 w-8 text-center">00</span>
-                            <button id="timer-toggle-btn" onclick="toggleGlobalTimer()" class="p-1.5 bg-indigo-100 text-indigo-600 rounded-lg btn-hover ml-1">
-                                <svg id="timer-icon" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M4.5 3a.5.5 0 00-.5.5v13a.5.5 0 00.757.429l11-6.5a.5.5 0 000-.858l-11-6.5A.5.5 0 004.5 3z"/></svg>
+                            <!-- 秒の選択 (00-50, 10秒刻み) -->
+                            <select id="timer-seconds-input" class="custom-select bg-transparent text-lg font-bold text-slate-700 outline-none text-center cursor-pointer">
+                                <!-- JSでオプション生成 -->
+                            </select>
+                            <button onclick="toggleGlobalTimer()" id="timer-btn" class="p-1.5 bg-indigo-100 text-indigo-600 rounded-lg btn-hover ml-1">
+                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M4.5 3a.5.5 0 00-.5.5v13a.5.5 0 00.757.429l11-6.5a.5.5 0 000-.858l-11-6.5A.5.5 0 004.5 3z"/></svg>
                             </button>
                         </div>
                     </div>
                     <div class="w-px h-10 bg-slate-200 mx-2"></div>
                     <div class="flex flex-col items-center">
                         <span class="text-[10px] font-black text-slate-400 uppercase mb-1 tracking-widest">本日の合計学習</span>
-                        <div id="global-stopwatch" class="font-mono text-xl md:text-2xl font-black text-indigo-600">00:00:00</div>
+                        <div id="global-stopwatch" class="font-mono text-xl md:text-2xl font-black text-indigo-600 drop-shadow-sm">00:00:00</div>
                     </div>
                 </div>
-                <input type="date" id="date-picker" class="w-full sm:w-auto border border-slate-200 rounded-xl px-4 py-2 text-sm font-bold outline-none bg-white">
+                <input type="date" id="date-picker" class="w-full sm:w-auto border border-slate-200 rounded-xl px-4 py-2 text-sm font-bold outline-none bg-white focus:ring-2 focus:ring-indigo-500/20">
             </div>
         </header>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Left: Task Control -->
             <div class="lg:col-span-7 space-y-4">
                 <section class="glass-card p-4 md:p-6">
                     <div class="flex gap-2 mb-6">
-                        <input type="text" id="task-title" placeholder="新しいタスク名..." class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold outline-none">
-                        <button onclick="addTask()" class="bg-indigo-600 text-white px-6 py-3 rounded-xl font-black text-sm shadow-md btn-hover">追加</button>
+                        <input type="text" id="task-title" placeholder="新しいタスク名..." class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500/20">
+                        <button onclick="addNewTask()" class="bg-indigo-600 text-white px-6 py-3 rounded-xl font-black text-sm shadow-md btn-hover">追加</button>
                     </div>
                     <div id="task-list" class="space-y-3"></div>
                 </section>
             </div>
 
+            <!-- Right: Visualizer -->
             <div class="lg:col-span-5 flex flex-col gap-4">
-                <div class="glass-card p-4 flex flex-col items-center justify-center min-h-[160px] relative">
+                <div class="glass-card p-4 flex flex-col items-center justify-center min-h-[160px] relative overflow-hidden">
+                    <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">1週間の達成度</h3>
+                    <div class="relative w-28 h-28">
+                        <canvas id="weeklyProgressChart"></canvas>
+                        <div id="weekly-percentage-label" class="absolute inset-0 flex items-center justify-center">
+                            <span class="text-lg font-black text-indigo-600">0%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card p-4 flex flex-col items-center justify-center min-h-[160px] relative overflow-hidden">
                     <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">本日の進捗状況</h3>
                     <div class="relative w-28 h-28">
                         <canvas id="todayProgressChart"></canvas>
-                        <div id="percentage-label" class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                        <div id="percentage-label" class="absolute inset-0 flex items-center justify-center">
                             <span class="text-lg font-black text-slate-800">0%</span>
                         </div>
                     </div>
                 </div>
+
                 <div class="glass-card p-4 flex flex-col items-center justify-center min-h-[160px]">
                     <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">学習時間配分</h3>
                     <div class="relative w-full h-28">
@@ -96,51 +119,157 @@
             </div>
         </div>
 
-        <section class="glass-card p-4 md:p-6">
-            <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-6">週間学習ログ</h3>
-            <div class="h-48 md:h-64">
-                <canvas id="weeklyChart"></canvas>
-            </div>
-        </section>
+        <!-- Analysis & Logs -->
+        <div class="grid grid-cols-1 gap-6">
+            <section class="glass-card overflow-hidden">
+                <div class="p-4 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
+                    <h3 class="text-[10px] font-black text-slate-700 uppercase tracking-widest">累計学習分析</h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left min-w-[600px]">
+                        <thead class="bg-slate-50 text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                            <tr>
+                                <th class="px-6 py-4">学習項目</th>
+                                <th class="px-6 py-4">累計時間</th>
+                                <th class="px-6 py-4">達成度</th>
+                                <th class="px-6 py-4">評価</th>
+                            </tr>
+                        </thead>
+                        <tbody id="analysis-table" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+            </section>
+            
+            <section class="glass-card p-4 md:p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-widest">週間学習ログ</h3>
+                </div>
+                <div class="h-48 md:h-64">
+                    <canvas id="weeklyChart"></canvas>
+                </div>
+            </section>
+        </div>
+    </div>
 
-        <section class="glass-card overflow-hidden">
-            <div class="p-4 border-b border-slate-100 bg-slate-50/50">
-                <h3 class="text-[10px] font-black text-slate-700 uppercase tracking-widest">累計学習分析</h3>
+    <!-- Edit Modal -->
+    <div id="manual-time-modal" class="fixed inset-0 z-50 flex items-center justify-center modal-overlay hidden px-4">
+        <div class="bg-white w-full max-w-sm p-6 rounded-3xl shadow-2xl space-y-6">
+            <div class="flex justify-between items-center">
+                <h2 class="text-xl font-black text-slate-800">時間の手動編集</h2>
+                <span class="text-indigo-600 bg-indigo-50 px-3 py-1 rounded-lg text-xs font-bold" id="editing-task-name"></span>
             </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left min-w-[600px]">
-                    <thead class="bg-slate-50 text-[10px] font-black text-slate-400 uppercase">
-                        <tr>
-                            <th class="px-6 py-4">学習項目</th>
-                            <th class="px-6 py-4">累計時間</th>
-                            <th class="px-6 py-4">達成度</th>
-                            <th class="px-6 py-4">評価</th>
-                        </tr>
-                    </thead>
-                    <tbody id="analysis-table" class="divide-y divide-slate-100 text-sm"></tbody>
-                </table>
+            <div class="space-y-2">
+                <label class="text-[10px] font-black text-slate-400 uppercase tracking-wider">分単位で入力</label>
+                <input type="number" id="manual-minutes" min="0" class="w-full text-3xl font-mono font-bold bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 outline-none focus:ring-4 focus:ring-indigo-500/10">
             </div>
-        </section>
+            <div class="flex gap-3 pt-2">
+                <button onclick="closeManualModal()" class="flex-1 bg-slate-100 text-slate-600 font-bold py-3 rounded-2xl btn-hover">戻る</button>
+                <button onclick="saveManualTime()" class="flex-1 bg-indigo-600 text-white font-bold py-3 rounded-2xl shadow-lg shadow-indigo-500/30 btn-hover">保存</button>
+            </div>
+        </div>
     </div>
 
     <script>
-        const STORAGE_KEY = 'learning_tracker_v5_pro';
+        const STORAGE_KEY = 'learning_tracker_final_v5';
         let currentDate = new Date().toLocaleDateString('sv-SE');
-        let state = { history: JSON.parse(localStorage.getItem(STORAGE_KEY)) || {} };
-        let charts = {};
-        let timerInterval = null;
-        let isTimerRunning = false;
-        let activeTaskId = null;
-        let timeLeft = 25 * 60;
-        let wakeLock = null;
+        let wakeLock = null; 
+        
+        const taskColors = [
+            '#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', 
+            '#ec4899', '#06b6d4', '#f97316', '#14b8a6', '#475569'
+        ];
 
-        // --- スリープ防止機能 ---
+        const getInitialHistory = () => {
+            let localData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+            try {
+                const embedded = JSON.parse(document.getElementById('embedded-data').textContent || "{}");
+                Object.keys(embedded).forEach(d => { if(!localData[d]) localData[d] = embedded[d]; });
+            } catch(e) {}
+            return localData;
+        };
+
+        let state = {
+            history: getInitialHistory(),
+            activeTaskId: null,
+            editingTaskId: null
+        };
+
+        let charts = {};
+        let timerInterval, timeLeft = 25 * 60, isTimerRunning = false;
+        let lastTimestamp = 0; // バックグラウンド対応用の経過時間計算用
+
+        window.onload = () => {
+            // 分のセレクトボックス生成 (0-60, 5分刻み)
+            const minSelect = document.getElementById('timer-minutes-input');
+            for (let i = 0; i <= 60; i += 5) {
+                const opt = document.createElement('option');
+                opt.value = i;
+                opt.textContent = String(i).padStart(2, '0');
+                if (i === 25) opt.selected = true;
+                minSelect.appendChild(opt);
+            }
+
+            // 秒のセレクトボックス生成 (00-50, 10秒刻み)
+            const secSelect = document.getElementById('timer-seconds-input');
+            for (let i = 0; i < 60; i += 10) {
+                const opt = document.createElement('option');
+                opt.value = i;
+                opt.textContent = String(i).padStart(2, '0');
+                secSelect.appendChild(opt);
+            }
+
+            const picker = document.getElementById('date-picker');
+            picker.value = currentDate;
+            
+            picker.addEventListener('change', (e) => {
+                stopTimer();
+                currentDate = e.target.value;
+                initDayData();
+                refreshUI();
+            });
+
+            setInterval(checkDateChange, 30000);
+            
+            document.getElementById('task-title').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') addNewTask();
+            });
+
+            const updateTimeFromSelect = () => {
+                if (!isTimerRunning) {
+                    const m = parseInt(minSelect.value) || 0;
+                    const s = parseInt(secSelect.value) || 0;
+                    timeLeft = m * 60 + s;
+                }
+            };
+
+            minSelect.addEventListener('change', updateTimeFromSelect);
+            secSelect.addEventListener('change', updateTimeFromSelect);
+
+            new Sortable(document.getElementById('task-list'), {
+                animation: 200, handle: '.drag-handle',
+                onEnd: () => {
+                    const titles = Array.from(document.getElementById('task-list').children).map(el => el.dataset.title);
+                    state.history[currentDate] = titles.map(t => state.history[currentDate].find(x => x.title === t));
+                    saveToLocal(); refreshUI();
+                }
+            });
+
+            initDayData();
+            refreshUI();
+
+            setInterval(() => {
+                const total = (state.history[currentDate] || []).reduce((a, t) => a + (t.seconds || 0), 0);
+                document.getElementById('global-stopwatch').innerText = formatTime(total);
+            }, 1000);
+        };
+
+        // スリープ防止 (Screen Wake Lock API)
         async function requestWakeLock() {
             if ('wakeLock' in navigator) {
                 try {
                     wakeLock = await navigator.wakeLock.request('screen');
                 } catch (err) {
-                    console.error(`${err.name}, ${err.message}`);
+                    console.log('Wake Lock Error:', err);
                 }
             }
         }
@@ -152,269 +281,262 @@
             }
         }
 
-        document.addEventListener('visibilitychange', async () => {
-            if (wakeLock !== null && document.visibilityState === 'visible') {
-                await requestWakeLock();
-            }
-        });
-        // -----------------------
-
-        function init() {
-            const embedded = document.getElementById('embedded-data').textContent;
-            if (embedded && embedded !== '{}') {
-                state.history = JSON.parse(embedded);
-            }
-            document.getElementById('date-picker').value = currentDate;
-            document.getElementById('date-picker').addEventListener('change', (e) => {
-                currentDate = e.target.value;
+        function checkDateChange() {
+            const now = new Date().toLocaleDateString('sv-SE');
+            if (now !== currentDate && !isTimerRunning) {
+                currentDate = now;
+                document.getElementById('date-picker').value = currentDate;
                 initDayData();
                 refreshUI();
-            });
-            initDayData();
-            refreshUI();
-            setupSortable();
+            }
         }
 
         function initDayData() {
             if (!state.history[currentDate]) {
                 const dates = Object.keys(state.history).sort();
                 const lastDate = dates.filter(d => d < currentDate).pop();
-                if (lastDate) {
-                    state.history[currentDate] = state.history[lastDate].map(t => ({...t, seconds: 0, completed: false}));
-                } else {
-                    state.history[currentDate] = [];
-                }
-                save();
+                state.history[currentDate] = lastDate ? 
+                    state.history[lastDate].map(t => ({ title: t.title, seconds: 0, completed: false })) : [];
+                saveToLocal();
             }
         }
 
-        function addTask() {
-            const input = document.getElementById('task-title');
-            const title = input.value.trim();
-            if (!title) return;
-            state.history[currentDate].push({ title, seconds: 0, completed: false });
-            input.value = '';
-            save();
-            refreshUI();
-        }
-
-        function toggleTask(index) {
-            state.history[currentDate][index].completed = !state.history[currentDate][index].completed;
-            save();
-            refreshUI();
-        }
-
-        function deleteTask(index) {
-            state.history[currentDate].splice(index, 1);
-            save();
-            refreshUI();
-        }
-
-        function toggleActive(title) {
-            if (activeTaskId === title) {
-                activeTaskId = null;
-                if (isTimerRunning) toggleGlobalTimer();
-            } else {
-                activeTaskId = title;
-            }
-            refreshUI();
-        }
-
-        async function toggleGlobalTimer() {
-            if (!activeTaskId) return alert("計測するタスクを選択してください");
-            
-            const btn = document.getElementById('timer-toggle-btn');
-            const icon = document.getElementById('timer-icon');
-
-            if (isTimerRunning) {
-                clearInterval(timerInterval);
-                isTimerRunning = false;
-                btn.className = "p-1.5 bg-indigo-100 text-indigo-600 rounded-lg btn-hover ml-1";
-                icon.innerHTML = '<path d="M4.5 3a.5.5 0 00-.5.5v13a.5.5 0 00.757.429l11-6.5a.5.5 0 000-.858l-11-6.5A.5.5 0 004.5 3z"/>';
-                await releaseWakeLock();
-            } else {
-                const mins = parseInt(document.getElementById('timer-minutes-input').value) || 25;
-                if (timeLeft === 25 * 60) timeLeft = mins * 60;
-                
-                isTimerRunning = true;
-                btn.className = "p-1.5 bg-rose-100 text-rose-600 rounded-lg btn-hover ml-1";
-                icon.innerHTML = '<rect x="6" y="6" width="8" height="8" fill="currentColor"/>';
-                
-                await requestWakeLock();
-
-                timerInterval = setInterval(() => {
-                    if (timeLeft > 0) {
-                        timeLeft--;
-                        const task = state.history[currentDate].find(t => t.title === activeTaskId);
-                        if (task) task.seconds++;
-                        updateTimerDisplay();
-                        if (timeLeft % 5 === 0) {
-                            save();
-                            updateCharts();
-                        }
-                    } else {
-                        toggleGlobalTimer();
-                        alert("タイムアップ！");
-                        timeLeft = 25 * 60;
-                        updateTimerDisplay();
-                    }
-                }, 1000);
-            }
-        }
-
-        function updateTimerDisplay() {
-            const m = Math.floor(timeLeft / 60);
-            const s = timeLeft % 60;
-            document.getElementById('global-countdown').innerText = String(s).padStart(2, '0');
-            document.getElementById('timer-minutes-input').value = m;
-            
-            const total = state.history[currentDate].reduce((acc, t) => acc + t.seconds, 0);
-            document.getElementById('global-stopwatch').innerText = formatTime(total);
-            
-            const taskElement = document.querySelector(`[data-task-title="${activeTaskId}"] .time-display`);
-            if (taskElement) {
-                const task = state.history[currentDate].find(t => t.title === activeTaskId);
-                taskElement.innerText = formatTime(task.seconds);
-            }
-        }
-
-        function formatTime(sec) {
-            const h = Math.floor(sec / 3600);
-            const m = Math.floor((sec % 3600) / 60);
-            const s = sec % 60;
-            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-        }
+        function saveToLocal() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.history)); }
 
         function refreshUI() {
             renderTasks();
             updateCharts();
             renderAnalysis();
             document.getElementById('date-display').innerText = currentDate;
-            const total = (state.history[currentDate] || []).reduce((acc, t) => acc + t.seconds, 0);
-            document.getElementById('global-stopwatch').innerText = formatTime(total);
+        }
+
+        function addNewTask() {
+            const input = document.getElementById('task-title');
+            const title = input.value.trim();
+            if (!title) return;
+            Object.keys(state.history).forEach(d => {
+                if (d >= currentDate && !state.history[d].some(t => t.title === title)) {
+                    state.history[d].push({ title, seconds: 0, completed: false });
+                }
+            });
+            input.value = ''; saveToLocal(); refreshUI();
+        }
+
+        function deleteTask(title) {
+            Object.keys(state.history).forEach(d => {
+                if (d >= currentDate) state.history[d] = state.history[d].filter(t => t.title !== title);
+            });
+            if (state.activeTaskId === title) stopTimer();
+            saveToLocal(); refreshUI();
+        }
+
+        function toggleTask(title) {
+            state.history[currentDate] = state.history[currentDate].map(t => t.title === title ? {...t, completed: !t.completed} : t);
+            saveToLocal(); refreshUI();
         }
 
         function renderTasks() {
             const list = document.getElementById('task-list');
             list.innerHTML = '';
-            (state.history[currentDate] || []).forEach((task, i) => {
-                const isActive = activeTaskId === task.title;
+            (state.history[currentDate] || []).forEach(task => {
+                const isActive = state.activeTaskId === task.title;
                 const div = document.createElement('div');
                 div.className = `flex items-center gap-2 p-3 rounded-2xl border transition-all ${isActive ? 'active-timer shadow-md' : 'bg-white border-slate-200'} ${task.completed ? 'opacity-50' : ''}`;
-                div.setAttribute('data-task-title', task.title);
+                div.dataset.title = task.title;
                 div.innerHTML = `
-                    <div class="drag-handle cursor-grab p-1 text-slate-300">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"></path></svg>
+                    <div class="drag-handle text-slate-300 cursor-grab px-1">⋮⋮</div>
+                    <input type="checkbox" ${task.completed ? 'checked' : ''} onchange="toggleTask('${task.title}')" class="w-5 h-5 accent-indigo-600 rounded-lg">
+                    <div class="flex-1 truncate font-bold text-slate-700 text-sm ${task.completed ? 'line-through opacity-50' : ''}">${task.title}</div>
+                    <div class="font-mono text-[10px] font-bold text-indigo-500 bg-indigo-50 px-2 py-1 rounded-md">${formatTime(task.seconds)}</div>
+                    <div class="flex items-center gap-1">
+                        <button onclick="openManualModal('${task.title}')" class="p-2 text-slate-400 hover:text-indigo-600">✎</button>
+                        <button onclick="state.activeTaskId='${task.title}'; refreshUI();" class="p-2 ${isActive ? 'bg-indigo-600 text-white' : 'bg-indigo-50 text-indigo-600'} rounded-lg shadow-sm">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14h-2V8h2v8zm4 0h-2V8h2v8z"/></svg>
+                        </button>
+                        <button onclick="deleteTask('${task.title}')" class="p-2 text-slate-300 hover:text-rose-500">✕</button>
                     </div>
-                    <input type="checkbox" ${task.completed ? 'checked' : ''} onchange="toggleTask(${i})" class="w-5 h-5 accent-indigo-600 rounded-lg">
-                    <div class="flex-1 truncate font-bold text-slate-700 text-sm ${task.completed ? 'line-through' : ''}">${task.title}</div>
-                    <div class="time-display font-mono text-[10px] font-bold text-indigo-500">${formatTime(task.seconds)}</div>
-                    <button onclick="toggleActive('${task.title}')" class="p-2 ${isActive ? 'bg-indigo-600 text-white' : 'bg-indigo-50 text-indigo-600'} rounded-lg btn-hover">
-                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z"/></svg>
-                    </button>
-                    <button onclick="deleteTask(${i})" class="p-2 text-slate-300 hover:text-rose-500">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-4v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                    </button>
                 `;
                 list.appendChild(div);
             });
         }
 
+        function openManualModal(title) {
+            state.editingTaskId = title;
+            document.getElementById('editing-task-name').innerText = title;
+            const task = state.history[currentDate].find(t => t.title === title);
+            document.getElementById('manual-minutes').value = Math.floor(task.seconds / 60);
+            document.getElementById('manual-time-modal').classList.remove('hidden');
+        }
+        function closeManualModal() { document.getElementById('manual-time-modal').classList.add('hidden'); }
+        function saveManualTime() {
+            const mins = parseInt(document.getElementById('manual-minutes').value) || 0;
+            state.history[currentDate] = state.history[currentDate].map(t => t.title === state.editingTaskId ? {...t, seconds: mins * 60} : t);
+            saveToLocal(); refreshUI(); closeManualModal();
+        }
+
+        function toggleGlobalTimer() { if (!state.activeTaskId) return; isTimerRunning ? stopTimer() : startTimer(); }
+        
+        async function startTimer() {
+            if(isTimerRunning) return;
+            isTimerRunning = true;
+            lastTimestamp = Date.now();
+            await requestWakeLock(); 
+            
+            timerInterval = setInterval(() => {
+                const now = Date.now();
+                const delta = Math.floor((now - lastTimestamp) / 1000);
+                
+                if (delta >= 1) {
+                    lastTimestamp = now - ((now - lastTimestamp) % 1000); // 1秒未満の余りを次回に繰り越す
+                    
+                    if (timeLeft > 0) {
+                        const actualDelta = Math.min(delta, timeLeft);
+                        timeLeft -= actualDelta;
+                        
+                        const task = (state.history[currentDate] || []).find(t => t.title === state.activeTaskId);
+                        if (task) task.seconds += actualDelta;
+                        
+                        saveToLocal();
+                        updateTimerUI();
+                        
+                        if (timeLeft <= 0) stopTimer();
+                    } else {
+                        stopTimer();
+                    }
+                }
+            }, 1000);
+            updateTimerButton();
+        }
+
+        async function stopTimer() { 
+            clearInterval(timerInterval); 
+            isTimerRunning = false; 
+            await releaseWakeLock(); 
+            updateTimerButton(); 
+        }
+
+        function updateTimerUI() { 
+            const m = Math.floor(timeLeft / 60), s = timeLeft % 60;
+            const minInput = document.getElementById('timer-minutes-input');
+            const secInput = document.getElementById('timer-seconds-input');
+            
+            // 選択肢にない値（1秒単位の減少中）でも表示できるように一時的なオプションを追加してセット
+            const ensureOption = (select, val) => {
+                let exists = Array.from(select.options).some(o => parseInt(o.value) === val);
+                if (!exists) {
+                    const opt = document.createElement('option');
+                    opt.value = val;
+                    opt.textContent = String(val).padStart(2, '0');
+                    select.appendChild(opt);
+                }
+                select.value = val;
+            };
+
+            ensureOption(minInput, m);
+            ensureOption(secInput, s);
+            
+            refreshUI();
+        }
+
+        function updateTimerButton() {
+            const btn = document.getElementById('timer-btn');
+            if (isTimerRunning) {
+                btn.innerHTML = `<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>`;
+            } else {
+                btn.innerHTML = `<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M4.5 3a.5.5 0 00-.5.5v13a.5.5 0 00.757.429l11-6.5a.5.5 0 000-.858l-11-6.5A.5.5 0 004.5 3z"/></svg>`;
+            }
+        }
+
+        function formatTime(sec) {
+            const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+            return [h, m, s].map(v => String(v).padStart(2, '0')).join(":");
+        }
+
         function updateCharts() {
             const tasks = state.history[currentDate] || [];
-            const completed = tasks.filter(t => t.completed).length;
-            const total = tasks.length || 1;
-            const progress = Math.round((completed / total) * 100);
+            const done = tasks.filter(t => t.completed).length, total = tasks.length || 1;
+            const pct = Math.round((done / total) * 100);
+            const label = document.querySelector('#percentage-label span');
+            if(label) label.innerText = `${pct}%`;
+            initChart('todayProgressChart', 'doughnut', [done, total - done], ['#4f46e5', '#f1f5f9']);
             
-            document.querySelector('#percentage-label span').innerText = `${progress}%`;
-            initChart('todayProgressChart', 'doughnut', [completed, total - completed], ['#4f46e5', '#f1f5f9']);
+            const days = [];
+            for(let i=6; i>=0; i--) {
+                const d = new Date(); d.setDate(d.getDate() - i);
+                days.push(d.toLocaleDateString('sv-SE'));
+            }
+            let weekDone = 0, weekTotal = 0;
+            days.forEach(d => {
+                const dayTasks = state.history[d] || [];
+                weekDone += dayTasks.filter(t => t.completed).length;
+                weekTotal += dayTasks.length;
+            });
+            const weekPct = weekTotal === 0 ? 0 : Math.round((weekDone / weekTotal) * 100);
+            const wLabel = document.querySelector('#weekly-percentage-label span');
+            if(wLabel) wLabel.innerText = `${weekPct}%`;
+            initChart('weeklyProgressChart', 'doughnut', [weekDone, weekTotal - weekDone || 1], ['#6366f1', '#f1f5f9']);
 
-            const taskLabels = tasks.filter(t => t.seconds > 0).map(t => t.title);
-            const taskSeconds = tasks.filter(t => t.seconds > 0).map(t => t.seconds);
-            initChart('pieChart', 'pie', taskSeconds.length ? taskSeconds : [1], taskSeconds.length ? ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'] : ['#f1f5f9'], taskLabels);
-
-            const last7Days = [...Array(7)].map((_, i) => {
-                const d = new Date();
-                d.setDate(d.getDate() - i);
-                return d.toLocaleDateString('sv-SE');
-            }).reverse();
-            const weeklyData = last7Days.map(d => (state.history[d] || []).reduce((acc, t) => acc + t.seconds, 0) / 3600);
-            initChart('weeklyChart', 'bar', weeklyData, '#6366f1', last7Days.map(d => d.slice(5)));
+            const tasksWithTime = tasks.filter(t => t.seconds > 0);
+            if(tasksWithTime.length > 0) {
+                const colors = tasksWithTime.map((t, i) => taskColors[i % taskColors.length]);
+                initChart('pieChart', 'pie', tasksWithTime.map(t => t.seconds), colors, tasksWithTime.map(t => t.title));
+            } else {
+                initChart('pieChart', 'pie', [1], ['#f1f5f9'], ['データなし']);
+            }
+            
+            const barData = days.map(d => (state.history[d] || []).reduce((a, b) => a + (b.seconds || 0), 0) / 3600);
+            initChart('weeklyChart', 'bar', barData, '#6366f1', days.map(d => d.slice(5)));
         }
 
         function initChart(id, type, data, colors, labels = []) {
-            if (charts[id]) charts[id].destroy();
-            charts[id] = new Chart(document.getElementById(id), {
-                type,
-                data: {
-                    labels,
-                    datasets: [{
-                        data,
-                        backgroundColor: colors,
-                        borderWidth: 0,
-                        borderRadius: type === 'bar' ? 6 : 0
-                    }]
-                },
-                options: {
-                    maintainAspectRatio: false,
-                    plugins: { legend: { display: type === 'pie', position: 'bottom' } },
-                    scales: type === 'bar' ? { y: { beginAtZero: true } } : {}
-                }
-            });
+            const canvas = document.getElementById(id);
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            if (charts[id]) {
+                charts[id].data.datasets[0].data = data;
+                charts[id].data.datasets[0].backgroundColor = colors;
+                charts[id].data.labels = labels;
+                charts[id].update();
+            } else {
+                charts[id] = new Chart(ctx, {
+                    type, data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 0, borderRadius: type === 'bar' ? 6 : 0 }] },
+                    options: { 
+                        maintainAspectRatio: false, 
+                        plugins: { 
+                            legend: { display: type === 'pie', position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } 
+                        }, 
+                        scales: type === 'bar' ? { y: { beginAtZero: true } } : {} 
+                    }
+                });
+            }
         }
 
         function renderAnalysis() {
-            const aggregate = {};
-            Object.values(state.history).forEach(dayTasks => {
-                dayTasks.forEach(t => {
-                    if (!aggregate[t.title]) aggregate[t.title] = { total: 0, days: 0, done: 0 };
-                    aggregate[t.title].total += t.seconds;
-                    aggregate[t.title].days += 1;
-                    if (t.completed) aggregate[t.title].done += 1;
+            const agg = {};
+            Object.values(state.history).forEach(day => {
+                day.forEach(t => {
+                    if (!agg[t.title]) agg[t.title] = { s: 0, c: 0, a: 0 };
+                    agg[t.title].s += t.seconds; agg[t.title].a++; if (t.completed) agg[t.title].c++;
                 });
             });
-
-            const tbody = document.getElementById('analysis-table');
-            tbody.innerHTML = '';
-            Object.entries(aggregate).sort((a,b) => b[1].total - a[1].total).forEach(([title, data]) => {
-                const tr = document.createElement('tr');
-                const rate = Math.round((data.done / data.days) * 100);
-                tr.innerHTML = `
-                    <td class="px-6 py-4 font-bold text-slate-700">${title}</td>
-                    <td class="px-6 py-4 text-indigo-500 font-mono font-bold">${formatTime(data.total)}</td>
-                    <td class="px-6 py-4">${rate}%</td>
-                    <td class="px-6 py-4">
-                        <span class="bg-indigo-50 text-indigo-600 px-2 py-1 rounded-full text-[10px] font-black uppercase">${rate >= 80 ? 'マスター' : '継続中'}</span>
-                    </td>
-                `;
-                tbody.appendChild(tr);
+            const table = document.getElementById('analysis-table');
+            if(!table) return;
+            table.innerHTML = '';
+            Object.entries(agg).sort((a,b) => b[1].s - a[1].s).forEach(([title, d]) => {
+                const pct = Math.round((d.c / d.a) * 100);
+                let status = pct >= 80 ? { t: 'マスター', c: 'bg-emerald-100 text-emerald-700' } : (pct < 40 ? { t: '要改善', c: 'bg-rose-100 text-rose-700' } : { t: '継続中', c: 'bg-amber-100 text-amber-700' });
+                table.innerHTML += `<tr><td class="px-6 py-4 font-bold text-slate-700">${title}</td><td class="px-6 py-4 font-mono font-bold text-indigo-500">${formatTime(d.s)}</td><td class="px-6 py-4"><div class="flex items-center gap-2"><div class="w-16 h-1 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-indigo-500" style="width:${pct}%"></div></div><span class="text-[10px] font-black text-slate-400">${pct}%</span></div></td><td class="px-6 py-4"><span class="${status.c} px-2 py-1 rounded-full text-[10px] font-black uppercase tracking-tighter">${status.t}</span></td></tr>`;
             });
-        }
-
-        function setupSortable() {
-            new Sortable(document.getElementById('task-list'), {
-                handle: '.drag-handle',
-                animation: 150,
-                onEnd: (evt) => {
-                    const tasks = state.history[currentDate];
-                    const [moved] = tasks.splice(evt.oldIndex, 1);
-                    tasks.splice(evt.newIndex, 0, moved);
-                    save();
-                }
-            });
-        }
-
-        function save() {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state.history));
         }
 
         function exportAsHtml() {
             const data = localStorage.getItem(STORAGE_KEY) || "{}";
             const doc = new DOMParser().parseFromString(document.documentElement.outerHTML, 'text/html');
-            doc.getElementById('embedded-data').textContent = data;
+            const embedded = doc.getElementById('embedded-data');
+            if(embedded) embedded.textContent = data;
             const a = document.createElement('a');
             a.href = URL.createObjectURL(new Blob(["<!DOCTYPE html>\n" + doc.documentElement.outerHTML], { type: 'text/html' }));
-            a.download = `StudyTracker_FinalAnalysis_${currentDate}.html`;
+            a.download = `StudyTracker_Backup.html`;
             a.click();
         }
 
@@ -441,8 +563,6 @@
             };
             reader.readAsText(file);
         }
-
-        window.onload = init;
     </script>
 </body>
 </html>
