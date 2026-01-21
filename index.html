@@ -132,14 +132,13 @@
         let isTimerRunning = false;
         let activeTaskId = null;
         let timeLeft = 25 * 60;
-        let wakeLock = null; // スリープ防止用
+        let wakeLock = null;
 
-        // --- スリープ防止機能 (Wake Lock API) ---
+        // --- スリープ防止機能 ---
         async function requestWakeLock() {
             if ('wakeLock' in navigator) {
                 try {
                     wakeLock = await navigator.wakeLock.request('screen');
-                    console.log('Wake Lock is active');
                 } catch (err) {
                     console.error(`${err.name}, ${err.message}`);
                 }
@@ -150,17 +149,15 @@
             if (wakeLock !== null) {
                 await wakeLock.release();
                 wakeLock = null;
-                console.log('Wake Lock released');
             }
         }
 
-        // タブが戻った時に再取得
         document.addEventListener('visibilitychange', async () => {
             if (wakeLock !== null && document.visibilityState === 'visible') {
                 await requestWakeLock();
             }
         });
-        // ------------------------------------
+        // -----------------------
 
         function init() {
             const embedded = document.getElementById('embedded-data').textContent;
@@ -234,7 +231,7 @@
                 isTimerRunning = false;
                 btn.className = "p-1.5 bg-indigo-100 text-indigo-600 rounded-lg btn-hover ml-1";
                 icon.innerHTML = '<path d="M4.5 3a.5.5 0 00-.5.5v13a.5.5 0 00.757.429l11-6.5a.5.5 0 000-.858l-11-6.5A.5.5 0 004.5 3z"/>';
-                await releaseWakeLock(); // スリープ防止解除
+                await releaseWakeLock();
             } else {
                 const mins = parseInt(document.getElementById('timer-minutes-input').value) || 25;
                 if (timeLeft === 25 * 60) timeLeft = mins * 60;
@@ -243,7 +240,7 @@
                 btn.className = "p-1.5 bg-rose-100 text-rose-600 rounded-lg btn-hover ml-1";
                 icon.innerHTML = '<rect x="6" y="6" width="8" height="8" fill="currentColor"/>';
                 
-                await requestWakeLock(); // スリープ防止開始
+                await requestWakeLock();
 
                 timerInterval = setInterval(() => {
                     if (timeLeft > 0) {
@@ -293,14 +290,14 @@
             updateCharts();
             renderAnalysis();
             document.getElementById('date-display').innerText = currentDate;
-            const total = state.history[currentDate].reduce((acc, t) => acc + t.seconds, 0);
+            const total = (state.history[currentDate] || []).reduce((acc, t) => acc + t.seconds, 0);
             document.getElementById('global-stopwatch').innerText = formatTime(total);
         }
 
         function renderTasks() {
             const list = document.getElementById('task-list');
             list.innerHTML = '';
-            state.history[currentDate].forEach((task, i) => {
+            (state.history[currentDate] || []).forEach((task, i) => {
                 const isActive = activeTaskId === task.title;
                 const div = document.createElement('div');
                 div.className = `flex items-center gap-2 p-3 rounded-2xl border transition-all ${isActive ? 'active-timer shadow-md' : 'bg-white border-slate-200'} ${task.completed ? 'opacity-50' : ''}`;
@@ -387,7 +384,7 @@
                     <td class="px-6 py-4 text-indigo-500 font-mono font-bold">${formatTime(data.total)}</td>
                     <td class="px-6 py-4">${rate}%</td>
                     <td class="px-6 py-4">
-                        <span class="bg-indigo-50 text-indigo-600 px-2 py-1 rounded-full text-[10px] font-black uppercase">${rate > 80 ? 'マスター' : '継続中'}</span>
+                        <span class="bg-indigo-50 text-indigo-600 px-2 py-1 rounded-full text-[10px] font-black uppercase">${rate >= 80 ? 'マスター' : '継続中'}</span>
                     </td>
                 `;
                 tbody.appendChild(tr);
