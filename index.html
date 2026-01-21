@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Study Tracker Pro - Visualized</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Noto+Sans+JP:wght@400;700;900&family=JetBrains+Mono:wght@500&display=swap');
+        body { font-family: 'Inter', 'Noto Sans JP', sans-serif; background-color: #f8fafc; color: #1e293b; -webkit-tap-highlight-color: transparent; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        .glass-card { background: white; border-radius: 1.25rem; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1); }
+        .btn-hover { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+        .btn-hover:active { transform: scale(0.95); }
+        .active-timer { border: 2px solid #6366f1; background: #f5f7ff; animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(99, 102, 241, 0); } 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); } }
+    </style>
+</head>
+<body class="p-3 md:p-8 min-h-screen">
+    <script id="embedded-data" type="application/json">{}</script>
+
+    <div class="max-w-7xl mx-auto space-y-4 md:space-y-6">
+        <header class="flex flex-col gap-4 glass-card p-4 md:p-6">
+            <div class="flex flex-wrap justify-between items-center gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="bg-indigo-600 p-2 md:p-3 rounded-xl shadow-lg">
+                        <svg class="w-6 h-6 md:w-8 md:h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332-4.5 1.253"></path></svg>
+                    </div>
+                    <div>
+                        <h1 class="text-xl md:text-2xl font-black text-slate-800 tracking-tight">Study Tracker Pro</h1>
+                        <p id="date-display" class="text-slate-500 text-[10px] md:text-xs font-bold uppercase tracking-wider font-mono"></p>
+                    </div>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="exportJSON()" class="bg-slate-100 text-slate-600 px-3 py-2 rounded-xl text-xs font-bold btn-hover">JSON書出</button>
+                    <label class="bg-slate-100 text-slate-600 px-3 py-2 rounded-xl text-xs font-bold btn-hover cursor-pointer">
+                        JSON読込
+                        <input type="file" accept=".json" onchange="importJSON(event)" class="hidden">
+                    </label>
+                    <button onclick="exportAsHtml()" class="bg-indigo-600 text-white px-4 py-2 rounded-xl text-sm font-bold btn-hover shadow-lg">HTML保存</button>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center gap-4 bg-slate-50 p-3 md:p-4 rounded-2xl border border-slate-200">
+                <div class="flex flex-1 justify-around w-full items-center">
+                    <div class="flex flex-col items-center">
+                        <span class="text-[10px] font-black text-slate-400 uppercase mb-1 tracking-widest">カウントダウン</span>
+                        <div class="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl shadow-sm border border-slate-100">
+                            <input type="number" id="timer-minutes-input" value="25" min="1" class="w-12 bg-transparent text-lg font-bold text-slate-700 outline-none text-center">
+                            <span class="text-slate-300 font-bold">:</span>
+                            <span id="global-countdown" class="font-mono text-xl font-bold text-slate-700 w-8 text-center">00</span>
+                            <button id="timer-toggle-btn" onclick="toggleGlobalTimer()" class="p-1.5 bg-indigo-100 text-indigo-600 rounded-lg btn-hover ml-1">
+                                <svg id="timer-icon" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M4.5 3a.5.5 0 00-.5.5v13a.5.5 0 00.757.429l11-6.5a.5.5 0 000-.858l-11-6.5A.5.5 0 004.5 3z"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="w-px h-10 bg-slate-200 mx-2"></div>
+                    <div class="flex flex-col items-center">
+                        <span class="text-[10px] font-black text-slate-400 uppercase mb-1 tracking-widest">本日の合計学習</span>
+                        <div id="global-stopwatch" class="font-mono text-xl md:text-2xl font-black text-indigo-600">00:00:00</div>
+                    </div>
+                </div>
+                <input type="date" id="date-picker" class="w-full sm:w-auto border border-slate-200 rounded-xl px-4 py-2 text-sm font-bold outline-none bg-white">
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-7 space-y-4">
+                <section class="glass-card p-4 md:p-6">
+                    <div class="flex gap-2 mb-6">
+                        <input type="text" id="task-title" placeholder="新しいタスク名..." class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold outline-none">
+                        <button onclick="addTask()" class="bg-indigo-600 text-white px-6 py-3 rounded-xl font-black text-sm shadow-md btn-hover">追加</button>
+                    </div>
+                    <div id="task-list" class="space-y-3"></div>
+                </section>
+            </div>
+
+            <div class="lg:col-span-5 flex flex-col gap-4">
+                <div class="glass-card p-4 flex flex-col items-center justify-center min-h-[160px] relative">
+                    <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">本日の進捗状況</h3>
+                    <div class="relative w-28 h-28">
+                        <canvas id="todayProgressChart"></canvas>
+                        <div id="percentage-label" class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                            <span class="text-lg font-black text-slate-800">0%</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="glass-card p-4 flex flex-col items-center justify-center min-h-[160px]">
+                    <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">学習時間配分</h3>
+                    <div class="relative w-full h-28">
+                        <canvas id="pieChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <section class="glass-card p-4 md:p-6">
+            <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-6">週間学習ログ</h3>
+            <div class="h-48 md:h-64">
+                <canvas id="weeklyChart"></canvas>
+            </div>
+        </section>
+
+        <section class="glass-card overflow-hidden">
+            <div class="p-4 border-b border-slate-100 bg-slate-50/50">
+                <h3 class="text-[10px] font-black text-slate-700 uppercase tracking-widest">累計学習分析</h3>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left min-w-[600px]">
+                    <thead class="bg-slate-50 text-[10px] font-black text-slate-400 uppercase">
+                        <tr>
+                            <th class="px-6 py-4">学習項目</th>
+                            <th class="px-6 py-4">累計時間</th>
+                            <th class="px-6 py-4">達成度</th>
+                            <th class="px-6 py-4">評価</th>
+                        </tr>
+                    </thead>
+                    <tbody id="analysis-table" class="divide-y divide-slate-100 text-sm"></tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'learning_tracker_v5_pro';
+        let currentDate = new Date().toLocaleDateString('sv-SE');
+        let state = { history: JSON.parse(localStorage.getItem(STORAGE_KEY)) || {} };
+        let charts = {};
+        let timerInterval = null;
+        let isTimerRunning = false;
+        let activeTaskId = null;
+        let timeLeft = 25 * 60;
+        let wakeLock = null; // スリープ防止用
+
+        // --- スリープ防止機能 (Wake Lock API) ---
+        async function requestWakeLock() {
+            if ('wakeLock' in navigator) {
+                try {
+                    wakeLock = await navigator.wakeLock.request('screen');
+                    console.log('Wake Lock is active');
+                } catch (err) {
+                    console.error(`${err.name}, ${err.message}`);
+                }
+            }
+        }
+
+        async function releaseWakeLock() {
+            if (wakeLock !== null) {
+                await wakeLock.release();
+                wakeLock = null;
+                console.log('Wake Lock released');
+            }
+        }
+
+        // タブが戻った時に再取得
+        document.addEventListener('visibilitychange', async () => {
+            if (wakeLock !== null && document.visibilityState === 'visible') {
+                await requestWakeLock();
+            }
+        });
+        // ------------------------------------
+
+        function init() {
+            const embedded = document.getElementById('embedded-data').textContent;
+            if (embedded && embedded !== '{}') {
+                state.history = JSON.parse(embedded);
+            }
+            document.getElementById('date-picker').value = currentDate;
+            document.getElementById('date-picker').addEventListener('change', (e) => {
+                currentDate = e.target.value;
+                initDayData();
+                refreshUI();
+            });
+            initDayData();
+            refreshUI();
+            setupSortable();
+        }
+
+        function initDayData() {
+            if (!state.history[currentDate]) {
+                const dates = Object.keys(state.history).sort();
+                const lastDate = dates.filter(d => d < currentDate).pop();
+                if (lastDate) {
+                    state.history[currentDate] = state.history[lastDate].map(t => ({...t, seconds: 0, completed: false}));
+                } else {
+                    state.history[currentDate] = [];
+                }
+                save();
+            }
+        }
+
+        function addTask() {
+            const input = document.getElementById('task-title');
+            const title = input.value.trim();
+            if (!title) return;
+            state.history[currentDate].push({ title, seconds: 0, completed: false });
+            input.value = '';
+            save();
+            refreshUI();
+        }
+
+        function toggleTask(index) {
+            state.history[currentDate][index].completed = !state.history[currentDate][index].completed;
+            save();
+            refreshUI();
+        }
+
+        function deleteTask(index) {
+            state.history[currentDate].splice(index, 1);
+            save();
+            refreshUI();
+        }
+
+        function toggleActive(title) {
+            if (activeTaskId === title) {
+                activeTaskId = null;
+                if (isTimerRunning) toggleGlobalTimer();
+            } else {
+                activeTaskId = title;
+            }
+            refreshUI();
+        }
+
+        async function toggleGlobalTimer() {
+            if (!activeTaskId) return alert("計測するタスクを選択してください");
+            
+            const btn = document.getElementById('timer-toggle-btn');
+            const icon = document.getElementById('timer-icon');
+
+            if (isTimerRunning) {
+                clearInterval(timerInterval);
+                isTimerRunning = false;
+                btn.className = "p-1.5 bg-indigo-100 text-indigo-600 rounded-lg btn-hover ml-1";
+                icon.innerHTML = '<path d="M4.5 3a.5.5 0 00-.5.5v13a.5.5 0 00.757.429l11-6.5a.5.5 0 000-.858l-11-6.5A.5.5 0 004.5 3z"/>';
+                await releaseWakeLock(); // スリープ防止解除
+            } else {
+                const mins = parseInt(document.getElementById('timer-minutes-input').value) || 25;
+                if (timeLeft === 25 * 60) timeLeft = mins * 60;
+                
+                isTimerRunning = true;
+                btn.className = "p-1.5 bg-rose-100 text-rose-600 rounded-lg btn-hover ml-1";
+                icon.innerHTML = '<rect x="6" y="6" width="8" height="8" fill="currentColor"/>';
+                
+                await requestWakeLock(); // スリープ防止開始
+
+                timerInterval = setInterval(() => {
+                    if (timeLeft > 0) {
+                        timeLeft--;
+                        const task = state.history[currentDate].find(t => t.title === activeTaskId);
+                        if (task) task.seconds++;
+                        updateTimerDisplay();
+                        if (timeLeft % 5 === 0) {
+                            save();
+                            updateCharts();
+                        }
+                    } else {
+                        toggleGlobalTimer();
+                        alert("タイムアップ！");
+                        timeLeft = 25 * 60;
+                        updateTimerDisplay();
+                    }
+                }, 1000);
+            }
+        }
+
+        function updateTimerDisplay() {
+            const m = Math.floor(timeLeft / 60);
+            const s = timeLeft % 60;
+            document.getElementById('global-countdown').innerText = String(s).padStart(2, '0');
+            document.getElementById('timer-minutes-input').value = m;
+            
+            const total = state.history[currentDate].reduce((acc, t) => acc + t.seconds, 0);
+            document.getElementById('global-stopwatch').innerText = formatTime(total);
+            
+            const taskElement = document.querySelector(`[data-task-title="${activeTaskId}"] .time-display`);
+            if (taskElement) {
+                const task = state.history[currentDate].find(t => t.title === activeTaskId);
+                taskElement.innerText = formatTime(task.seconds);
+            }
+        }
+
+        function formatTime(sec) {
+            const h = Math.floor(sec / 3600);
+            const m = Math.floor((sec % 3600) / 60);
+            const s = sec % 60;
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function refreshUI() {
+            renderTasks();
+            updateCharts();
+            renderAnalysis();
+            document.getElementById('date-display').innerText = currentDate;
+            const total = state.history[currentDate].reduce((acc, t) => acc + t.seconds, 0);
+            document.getElementById('global-stopwatch').innerText = formatTime(total);
+        }
+
+        function renderTasks() {
+            const list = document.getElementById('task-list');
+            list.innerHTML = '';
+            state.history[currentDate].forEach((task, i) => {
+                const isActive = activeTaskId === task.title;
+                const div = document.createElement('div');
+                div.className = `flex items-center gap-2 p-3 rounded-2xl border transition-all ${isActive ? 'active-timer shadow-md' : 'bg-white border-slate-200'} ${task.completed ? 'opacity-50' : ''}`;
+                div.setAttribute('data-task-title', task.title);
+                div.innerHTML = `
+                    <div class="drag-handle cursor-grab p-1 text-slate-300">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"></path></svg>
+                    </div>
+                    <input type="checkbox" ${task.completed ? 'checked' : ''} onchange="toggleTask(${i})" class="w-5 h-5 accent-indigo-600 rounded-lg">
+                    <div class="flex-1 truncate font-bold text-slate-700 text-sm ${task.completed ? 'line-through' : ''}">${task.title}</div>
+                    <div class="time-display font-mono text-[10px] font-bold text-indigo-500">${formatTime(task.seconds)}</div>
+                    <button onclick="toggleActive('${task.title}')" class="p-2 ${isActive ? 'bg-indigo-600 text-white' : 'bg-indigo-50 text-indigo-600'} rounded-lg btn-hover">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z"/></svg>
+                    </button>
+                    <button onclick="deleteTask(${i})" class="p-2 text-slate-300 hover:text-rose-500">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-4v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    </button>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        function updateCharts() {
+            const tasks = state.history[currentDate] || [];
+            const completed = tasks.filter(t => t.completed).length;
+            const total = tasks.length || 1;
+            const progress = Math.round((completed / total) * 100);
+            
+            document.querySelector('#percentage-label span').innerText = `${progress}%`;
+            initChart('todayProgressChart', 'doughnut', [completed, total - completed], ['#4f46e5', '#f1f5f9']);
+
+            const taskLabels = tasks.filter(t => t.seconds > 0).map(t => t.title);
+            const taskSeconds = tasks.filter(t => t.seconds > 0).map(t => t.seconds);
+            initChart('pieChart', 'pie', taskSeconds.length ? taskSeconds : [1], taskSeconds.length ? ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'] : ['#f1f5f9'], taskLabels);
+
+            const last7Days = [...Array(7)].map((_, i) => {
+                const d = new Date();
+                d.setDate(d.getDate() - i);
+                return d.toLocaleDateString('sv-SE');
+            }).reverse();
+            const weeklyData = last7Days.map(d => (state.history[d] || []).reduce((acc, t) => acc + t.seconds, 0) / 3600);
+            initChart('weeklyChart', 'bar', weeklyData, '#6366f1', last7Days.map(d => d.slice(5)));
+        }
+
+        function initChart(id, type, data, colors, labels = []) {
+            if (charts[id]) charts[id].destroy();
+            charts[id] = new Chart(document.getElementById(id), {
+                type,
+                data: {
+                    labels,
+                    datasets: [{
+                        data,
+                        backgroundColor: colors,
+                        borderWidth: 0,
+                        borderRadius: type === 'bar' ? 6 : 0
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: type === 'pie', position: 'bottom' } },
+                    scales: type === 'bar' ? { y: { beginAtZero: true } } : {}
+                }
+            });
+        }
+
+        function renderAnalysis() {
+            const aggregate = {};
+            Object.values(state.history).forEach(dayTasks => {
+                dayTasks.forEach(t => {
+                    if (!aggregate[t.title]) aggregate[t.title] = { total: 0, days: 0, done: 0 };
+                    aggregate[t.title].total += t.seconds;
+                    aggregate[t.title].days += 1;
+                    if (t.completed) aggregate[t.title].done += 1;
+                });
+            });
+
+            const tbody = document.getElementById('analysis-table');
+            tbody.innerHTML = '';
+            Object.entries(aggregate).sort((a,b) => b[1].total - a[1].total).forEach(([title, data]) => {
+                const tr = document.createElement('tr');
+                const rate = Math.round((data.done / data.days) * 100);
+                tr.innerHTML = `
+                    <td class="px-6 py-4 font-bold text-slate-700">${title}</td>
+                    <td class="px-6 py-4 text-indigo-500 font-mono font-bold">${formatTime(data.total)}</td>
+                    <td class="px-6 py-4">${rate}%</td>
+                    <td class="px-6 py-4">
+                        <span class="bg-indigo-50 text-indigo-600 px-2 py-1 rounded-full text-[10px] font-black uppercase">${rate > 80 ? 'マスター' : '継続中'}</span>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function setupSortable() {
+            new Sortable(document.getElementById('task-list'), {
+                handle: '.drag-handle',
+                animation: 150,
+                onEnd: (evt) => {
+                    const tasks = state.history[currentDate];
+                    const [moved] = tasks.splice(evt.oldIndex, 1);
+                    tasks.splice(evt.newIndex, 0, moved);
+                    save();
+                }
+            });
+        }
+
+        function save() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state.history));
+        }
+
+        function exportAsHtml() {
+            const data = localStorage.getItem(STORAGE_KEY) || "{}";
+            const doc = new DOMParser().parseFromString(document.documentElement.outerHTML, 'text/html');
+            doc.getElementById('embedded-data').textContent = data;
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob(["<!DOCTYPE html>\n" + doc.documentElement.outerHTML], { type: 'text/html' }));
+            a.download = `StudyTracker_FinalAnalysis_${currentDate}.html`;
+            a.click();
+        }
+
+        function exportJSON() {
+            const blob = new Blob([JSON.stringify({ history: state.history, savedAt: new Date().toISOString() }, null, 2)], { type: "application/json" });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = "study-tracker-data.json";
+            a.click();
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const parsed = JSON.parse(reader.result);
+                    if (!parsed.history) throw new Error();
+                    state.history = parsed.history;
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.history));
+                    location.reload();
+                } catch { alert("読み込みに失敗しました"); }
+            };
+            reader.readAsText(file);
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
+
